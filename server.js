@@ -7,7 +7,7 @@ const { ensureDemoHotel } = require("./lib/hotels");
 
 // Startup check: log missing/placeholder env variables and refuse to start if invalid
 const envDiag = logEnvDiagnostics();
-if (!envDiag.ok) {
+if (!envDiag.ok && !process.env.VERCEL) {
   console.error("[STARTUP ABORTED] Fix the missing or placeholder environment variables in .env before starting the server.");
   process.exit(1);
 }
@@ -31,34 +31,38 @@ const wrap = (fn) => (req, res, next) =>
     if (!res.headersSent) res.status(500).json({ error: err.message || "Internal server error" });
   });
 
-// API routes (identical to Vercel serverless functions)
-app.all("/api/session", wrap(require("./api/session")));
-app.all("/api/config", wrap(require("./api/config")));
-app.all("/api/auth", wrap(require("./api/auth")));
-app.all("/api/hotels", wrap(require("./api/hotels")));
-app.all("/api/hotel", wrap(require("./api/hotel")));
-app.all("/api/menu", wrap(require("./api/menu")));
-app.all("/api/menu-upload", wrap(require("./api/menu-upload")));
-app.all("/api/orders", wrap(require("./api/orders")));
-app.all("/api/waiter-call", wrap(require("./api/waiter-call")));
-app.all("/api/payments", wrap(require("./api/payments")));
-app.all("/api/wifi", wrap(require("./api/wifi")));
-app.all("/api/tables-qr", wrap(require("./api/tables-qr")));
-app.all("/api/qr", wrap(require("./api/qr")));
-app.all("/api/demo-link", wrap(require("./api/demo-link")));
-app.all("/api/message-log", wrap(require("./api/message-log")));
-app.all("/api/ratings", wrap(require("./api/ratings")));
-app.all("/api/whatsapp-test", wrap(require("./api/whatsapp-test")));
-app.all("/api/webhooks/supabase-order", wrap(require("./api/webhooks/supabase-order")));
-app.all("/api/cron/daily-summary", wrap(require("./api/cron/daily-summary")));
+// API routes (shared between local Express and Vercel serverless api/index.js)
+app.all("/api/session", wrap(require("./routes/session")));
+app.all("/api/config", wrap(require("./routes/config")));
+app.all("/api/auth", wrap(require("./routes/auth")));
+app.all("/api/hotels", wrap(require("./routes/hotels")));
+app.all("/api/hotel", wrap(require("./routes/hotel")));
+app.all("/api/menu", wrap(require("./routes/menu")));
+app.all("/api/menu-upload", wrap(require("./routes/menu-upload")));
+app.all("/api/orders", wrap(require("./routes/orders")));
+app.all("/api/waiter-call", wrap(require("./routes/waiter-call")));
+app.all("/api/payments", wrap(require("./routes/payments")));
+app.all("/api/wifi", wrap(require("./routes/wifi")));
+app.all("/api/tables-qr", wrap(require("./routes/tables-qr")));
+app.all("/api/qr", wrap(require("./routes/qr")));
+app.all("/api/demo-link", wrap(require("./routes/demo-link")));
+app.all("/api/message-log", wrap(require("./routes/message-log")));
+app.all("/api/ratings", wrap(require("./routes/ratings")));
+app.all("/api/whatsapp-test", wrap(require("./routes/whatsapp-test")));
+app.all("/api/webhooks/supabase-order", wrap(require("./routes/webhooks/supabase-order")));
+app.all("/api/cron/daily-summary", wrap(require("./routes/cron/daily-summary")));
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, "0.0.0.0", async () => {
-  console.log(`Smart QR Multi-Hotel System running at http://localhost:${PORT}`);
-  try {
-    const supabase = getSupabaseAdmin();
-    if (supabase) await ensureDemoHotel(supabase);
-  } catch (err) {
-    console.warn("[SEED WARNING] Could not seed Demo Hotel on startup:", err.message);
-  }
-});
+if (require.main === module) {
+  app.listen(PORT, "0.0.0.0", async () => {
+    console.log(`Smart QR Multi-Hotel System running at http://localhost:${PORT}`);
+    try {
+      const supabase = getSupabaseAdmin();
+      if (supabase) await ensureDemoHotel(supabase);
+    } catch (err) {
+      console.warn("[SEED WARNING] Could not seed Demo Hotel on startup:", err.message);
+    }
+  });
+}
+
+module.exports = app;
