@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0c0a09">
+  <title>Smart QR Restaurant Platform · Multi-Hotel Ordering &amp; Kitchen Display</title>
+  <meta name="description" content="Multi-hotel Smart QR ordering, live kitchen display, owner dashboard, and WhatsApp automation. Try Demo Hotel live.">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .container { max-width: 1160px; margin: 0 auto; padding: 0 22px; }
+    nav.top {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(12, 10, 9, 0.85); backdrop-filter: blur(16px); border-bottom: 1px solid var(--line);
+    }
+    nav.top .container { display: flex; align-items: center; gap: 24px; height: 68px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
+    .brand i {
+      width: 36px; height: 36px; border-radius: 11px;
+      background: linear-gradient(135deg, var(--amb), #f97316); color: #1a0d00;
+      display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 15px; font-weight: 800;
+    }
+    nav.top .links { display: flex; gap: 22px; margin-left: auto; font-size: 14px; font-weight: 600; color: var(--mut); }
+    nav.top .links a:hover { color: var(--txt); }
+
+    .hero { position: relative; padding: 64px 0 50px; overflow: hidden; }
+    .hero::before {
+      content: ""; position: absolute; top: -200px; right: -150px; width: 700px; height: 700px;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.22), transparent 65%); pointer-events: none;
+    }
+    .hero .container { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 36px; align-items: center; position: relative; }
+    .eyebrow {
+      display: inline-flex; gap: 8px; align-items: center;
+      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4);
+      color: var(--amb2); padding: 7px 14px; border-radius: 30px; font-size: 13px; font-weight: 700;
+    }
+    h1.big { font-family: var(--fs); font-size: 54px; line-height: 1.05; margin: 18px 0 16px; letter-spacing: -1px; }
+    h1.big em {
+      font-style: normal;
+      background: linear-gradient(135deg, var(--amb2), #f97316);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .lead { font-size: 18px; color: var(--mut); max-width: 520px; }
+    .cta { display: flex; gap: 12px; flex-wrap: wrap; margin: 26px 0 20px; }
+    .cta .btn { padding: 14px 24px; font-size: 15px; }
+    .ticks { display: flex; gap: 18px; flex-wrap: wrap; color: var(--mut); font-size: 13.5px; font-weight: 600; }
+    .ticks span::before { content: "✓ "; color: var(--ok); font-weight: 800; }
+
+    .demo-card {
+      background: var(--card); border: 1px solid var(--line2); border-radius: 28px;
+      padding: 28px; text-align: center; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
+    }
+    .demo-qr-box {
+      background: #fff; color: #111; border-radius: 20px; padding: 18px;
+      display: inline-block; margin: 16px 0;
+    }
+    .demo-qr-box img { width: 200px; height: 200px; display: block; }
+
+    section { padding: 70px 0; }
+    .eb { color: var(--amb); font-weight: 800; letter-spacing: 2px; font-size: 12.5px; text-transform: uppercase; }
+    h2.h2s { font-family: var(--fs); font-size: 38px; line-height: 1.1; margin: 10px 0 12px; letter-spacing: -0.5px; }
+    .sub { color: var(--mut); font-size: 17px; max-width: 640px; }
+    .steps4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 32px; }
+    .st { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 24px; position: relative; }
+    .st .n { position: absolute; top: 16px; right: 20px; font-family: var(--fs); font-size: 42px; color: rgba(245, 158, 11, 0.22); font-weight: 700; }
+    .st .ic { width: 52px; height: 52px; border-radius: 16px; background: rgba(245, 158, 11, 0.14); display: flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: 14px; }
+    .st h3 { font-size: 18px; margin-bottom: 6px; }
+    .st p { color: var(--mut); font-size: 14px; }
+
+    footer { border-top: 1px solid var(--line); padding: 34px 0 46px; color: var(--mut); font-size: 13px; text-align: center; }
+    @media (max-width: 960px) {
+      .hero .container { grid-template-columns: 1fr; }
+      h1.big { font-size: 38px; }
+      .steps4 { grid-template-columns: 1fr 1fr; }
+      nav.top .links { display: none; }
+    }
+    @media (max-width: 600px) { .steps4 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <nav class="top">
+    <div class="container">
+      <a class="brand" href="#"><i>QR</i>Smart QR <span style="color:var(--mut);font-weight:600">· Multi-Hotel</span></a>
+      <div class="links">
+        <a href="#how">How it Works</a>
+        <a href="/kitchen?h=demo-hotel">Demo Kitchen</a>
+        <a href="/owner?h=demo-hotel">Demo Owner</a>
+        <a href="/admin">Platform Admin</a>
+      </div>
+      <a class="btn" id="navDemoBtn" href="#demo-qr" style="padding:10px 18px;font-size:14px">Try Demo Hotel ↗</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="container">
+      <div>
+        <span class="eyebrow">⚡ Multi-Tenant Smart QR Ordering Platform</span>
+        <h1 class="big">Smart QR for <em>every hotel</em>.</h1>
+        <p class="lead">Every hotel gets its own isolated menu, signed table QR codes, Kitchen Display, Owner Dashboard, UPI billing, and WhatsApp alerts.</p>
+        <div class="cta">
+          <a class="btn" id="heroDemoBtn" href="#" target="_blank">📱 Open Demo Hotel Menu</a>
+          <a class="btn ghost" href="/kitchen?h=demo-hotel">👨‍🍳 Kitchen Display</a>
+          <a class="btn ghost" href="/owner?h=demo-hotel">📊 Owner Dashboard</a>
+          <a class="btn ghost" href="/admin">🛡️ Platform Admin</a>
+        </div>
+        <div class="ticks">
+          <span>Hotel-Bound Signed QRs</span>
+          <span>Strict Tenant Isolation</span>
+          <span>WhatsApp Order Alerts</span>
+        </div>
+      </div>
+
+      <div class="demo-card" id="demo-qr">
+        <span class="eb">Live Demo · Table 01</span>
+        <h2 style="font-family:var(--fs);font-size:26px;margin-top:6px">Demo Hotel</h2>
+        <p class="mut" style="font-size:13.5px">Scan with your phone camera or click below</p>
+        <div class="demo-qr-box" id="demoQrBox">
+          <span class="mut" style="font-size:13px">Loading live QR...</span>
+        </div>
+        <div>
+          <a class="btn" id="cardDemoBtn" href="#" target="_blank" style="width:100%">Open Demo Hotel (Table 01) ↗</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section id="how" style="background:var(--bg2)">
+    <div class="container">
+      <span class="eb">Platform Architecture</span>
+      <h2 class="h2s">Built for multi-hotel scale.</h2>
+      <div class="steps4">
+        <div class="st"><span class="n">1</span><div class="ic">🛡️</div><h3>Onboard in /admin</h3><p>Create any hotel in seconds with a unique slug, table count, UPI, and sample menu.</p></div>
+        <div class="st"><span class="n">2</span><div class="ic">📲</div><h3>Print Signed QRs</h3><p>Each table gets a revocable HMAC-signed QR code bound to that hotel and table.</p></div>
+        <div class="st"><span class="n">3</span><div class="ic">👨‍🍳</div><h3>Live Kitchen &amp; Owner</h3><p>Each hotel's kitchen and owner log in with their own PIN and credentials.</p></div>
+        <div class="st"><span class="n">4</span><div class="ic">💬</div><h3>WhatsApp &amp; UPI</h3><p>Instant WhatsApp alerts, UPI payment requests, and 11 PM daily sales summaries.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">© Smart QR Multi-Hotel Restaurant Platform · Powered by Express, Vercel &amp; Supabase</div>
+  </footer>
+
+  <script>
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    async function loadDemoQr() {
+      const box = document.getElementById("demoQrBox");
+      try {
+        const res = await fetch("/api/demo-link");
+        const data = await res.json();
+        if (!res.ok || !data.url) {
+          box.innerHTML = `<span class="mut" style="font-size:12.5px">Demo QR unavailable (${escapeHtml(data.error || "check config")})</span>`;
+          return;
+        }
+        const u = new URL(data.url);
+        const clickHref = escapeHtml(u.pathname + u.search);
+        box.innerHTML = `<a href="${clickHref}" target="_blank" title="Click to open Demo Hotel Menu"><img src="/api/qr?format=svg&size=240&text=${encodeURIComponent(data.url)}" alt="Demo Hotel Table 01 QR"></a>`;
+        ["navDemoBtn", "heroDemoBtn", "cardDemoBtn"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) { el.href = u.pathname + u.search; el.target = "_blank"; }
+        });
+      } catch {
+        box.innerHTML = `<span class="mut" style="font-size:12.5px">Start server with valid Supabase config to view live QR.</span>`;
+      }
+    }
+    loadDemoQr();
+  </script>
+</body>
+</html>

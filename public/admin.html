@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Platform Admin · Smart QR Multi-Hotel</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    body { padding: 20px 24px 60px; }
+    .login-box { max-width: 400px; margin: 80px auto; background: var(--card); border: 1px solid var(--line2); border-radius: 24px; padding: 28px; }
+    .login-box h1 { font-family: var(--fs); font-size: 26px; margin-bottom: 6px; }
+    .inp { width: 100%; background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px; padding: 10px 13px; color: var(--txt); font-size: 14px; margin: 5px 0; outline: none; }
+    .lbl-sm { font-size: 11.5px; color: var(--mut); font-weight: 700; display: block; margin-top: 6px; }
+    .adm-hdr { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+    .adm-hdr h1 { font-family: var(--fs); font-size: 26px; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px; margin-bottom: 20px; }
+    .panel h2 { font-family: var(--fs); font-size: 20px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    th { color: var(--mut); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .sm-btn { padding: 5px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 800; background: rgba(255,255,255,0.08); margin: 2px; display: inline-flex; align-items: center; gap: 4px; }
+    .sm-btn.ok { background: rgba(34,197,94,0.16); color: #86efac; }
+    .sm-btn.warn { background: rgba(245,158,11,0.16); color: var(--amb2); }
+    .sm-btn.off { background: rgba(244,63,94,0.16); color: #fda4af; }
+    .creds-box {
+      background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.45);
+      border-radius: 16px; padding: 16px; margin-bottom: 18px;
+    }
+    .warn-banner {
+      background: rgba(244, 63, 94, 0.16); border: 1px solid rgba(244, 63, 94, 0.5); color: #fda4af;
+      border-radius: 14px; padding: 12px 16px; font-size: 13.5px; font-weight: 700; margin-bottom: 16px;
+    }
+    .qr-print-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .qr-card {
+      background: #fff; color: #111; border-radius: 16px; padding: 18px; text-align: center;
+      border: 1px solid #e5e7eb; page-break-inside: avoid; break-inside: avoid;
+    }
+    .qr-card .q { display: flex; justify-content: center; margin: 10px 0; }
+    .qr-card .q img { width: 220px; height: 220px; max-width: 100%; }
+    @media (max-width: 860px) { .form-grid, .qr-print-grid { grid-template-columns: 1fr; } }
+    @page { size: A4 portrait; margin: 10mm; }
+    @media print {
+      body { background: #fff; color: #000; padding: 0; }
+      .no-print { display: none !important; }
+      .panel { border: 0; background: #fff; padding: 0; margin: 0; }
+      .qr-print-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+      .qr-card { border: 1px solid #bbb; padding: 12px; }
+      .qr-card .q img { width: 175px; height: 175px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loginBox" class="login-box">
+    <h1>🛡️ Platform Admin</h1>
+    <p class="mut" style="font-size:13.5px;margin-bottom:12px">Multi-Hotel Smart QR Console</p>
+    <input id="uInp" class="inp" type="text" placeholder="Admin username">
+    <input id="pInp" class="inp" type="password" placeholder="Admin password">
+    <button class="btn" style="width:100%;margin-top:10px" onclick="loginAdmin()">Sign In</button>
+    <p id="loginErr" style="color:var(--red);font-size:13px;margin-top:10px"></p>
+  </div>
+
+  <div id="adminApp" style="display:none">
+    <div class="adm-hdr no-print">
+      <div>
+        <h1>🛡️ Platform Admin · Smart QR</h1>
+        <p class="mut" style="font-size:13px">Manage hotels, credentials, and signed Table QRs</p>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn ghost" onclick="loadHotels()">🔄 Refresh</button>
+        <button class="btn ghost" onclick="logout()">Sign Out</button>
+      </div>
+    </div>
+
+    <div id="credsOnceBox" class="creds-box no-print" style="display:none"></div>
+
+    <div class="panel no-print">
+      <h2>Add New Hotel</h2>
+      <div class="form-grid">
+        <div><label class="lbl-sm">Hotel Name *</label><input id="cName" class="inp" oninput="autoSlug()" placeholder="e.g. Grand Palace"></div>
+        <div><label class="lbl-sm">Slug * (URL id)</label><input id="cSlug" class="inp" oninput="checkSlugUnique()" placeholder="e.g. grand-palace"><span id="slugHint" class="mut" style="font-size:11px"></span></div>
+        <div><label class="lbl-sm">Tables Count</label><input id="cTables" class="inp" type="number" value="10" min="1" max="200"></div>
+        <div><label class="lbl-sm">Address</label><input id="cAddr" class="inp" placeholder="Street, City"></div>
+        <div><label class="lbl-sm">GST %</label><input id="cGst" class="inp" type="number" value="5" min="0" max="28"></div>
+        <div><label class="lbl-sm">Owner Username</label><input id="cOwnerUser" class="inp" placeholder="Optional (auto-generated)"></div>
+        <div><label class="lbl-sm">UPI ID</label><input id="cUpiId" class="inp" placeholder="hotel@okaxis"></div>
+        <div><label class="lbl-sm">UPI Payee Name</label><input id="cUpiName" class="inp" placeholder="Grand Palace"></div>
+        <div><label class="lbl-sm">Owner WhatsApp</label><input id="cWa" class="inp" placeholder="9198XXXXXXXX"></div>
+        <div><label class="lbl-sm">Guest Wi-Fi SSID</label><input id="cWifiSsid" class="inp" placeholder="Guest_WiFi"></div>
+        <div><label class="lbl-sm">Guest Wi-Fi Password</label><input id="cWifiPass" class="inp" placeholder="guest123"></div>
+        <div style="display:flex;align-items:center;gap:8px;padding-top:22px">
+          <input id="cSeedMenu" type="checkbox" checked style="width:18px;height:18px">
+          <label for="cSeedMenu" style="font-size:13.5px;font-weight:700">Start with sample menu</label>
+        </div>
+      </div>
+      <button class="btn" style="margin-top:12px" onclick="createHotel()">+ Create Hotel</button>
+    </div>
+
+    <div class="panel no-print">
+      <h2>Registered Hotels</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr><th>Hotel</th><th>Slug</th><th>Tables</th><th>Status</th><th>Created</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="hotelsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="printSection" class="panel" style="display:none">
+      <h2 class="no-print"><span id="printTitle">Print Table QRs</span>
+        <div>
+          <button class="btn" style="padding:8px 16px;font-size:13px" onclick="window.print()">🖨️ Print All</button>
+          <button class="btn ghost" style="padding:8px 14px;font-size:13px" onclick="document.getElementById('printSection').style.display='none'">Close</button>
+        </div>
+      </h2>
+      <div id="admBaseWarn" class="warn-banner no-print" style="display:none"></div>
+      <div class="qr-print-grid" id="admQrGrid"></div>
+    </div>
+  </div>
+
+  <script>
+    let token = sessionStorage.getItem("sk_admin_token") || "";
+    let hotels = [];
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    async function loginAdmin() {
+      const username = document.getElementById("uInp").value.trim();
+      const password = document.getElementById("pInp").value;
+      const res = await fetch("/api/auth?role=admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById("loginErr").textContent = data.error || "Invalid credentials";
+        return;
+      }
+      token = data.token;
+      sessionStorage.setItem("sk_admin_token", token);
+      startAdmin();
+    }
+
+    function logout() { sessionStorage.removeItem("sk_admin_token"); location.reload(); }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        ...opts,
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token, ...(opts.headers || {}) }
+      });
+      if (res.status === 401) { logout(); throw new Error("Unauthorized"); }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    function autoSlug() {
+      const s = document.getElementById("cName").value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+      document.getElementById("cSlug").value = s;
+      checkSlugUnique();
+    }
+
+    function checkSlugUnique() {
+      const s = document.getElementById("cSlug").value.trim().toLowerCase();
+      const hint = document.getElementById("slugHint");
+      if (!s) { hint.textContent = ""; return; }
+      const taken = hotels.some((h) => h.slug === s);
+      hint.textContent = taken ? "❌ Slug already taken" : "✅ Available";
+      hint.style.color = taken ? "var(--red)" : "var(--ok)";
+    }
+
+    function showCredsOnce(title, creds) {
+      const box = document.getElementById("credsOnceBox");
+      box.style.display = "block";
+      box.innerHTML = `
+        <div style="font-weight:800;font-size:16px;color:#86efac;margin-bottom:6px">🔐 ${escapeHtml(title)} — Save These Credentials Now!</div>
+        <div class="mut" style="font-size:12.5px;margin-bottom:10px">They are stored hashed and cannot be viewed again after you close this message.</div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:13.5px">
+          ${creds.owner_username ? `<div>Owner User: <b>${escapeHtml(creds.owner_username)}</b></div>` : ""}
+          ${creds.owner_password ? `<div>Owner Pass: <b>${escapeHtml(creds.owner_password)}</b> <button class="sm-btn ok" onclick="navigator.clipboard?.writeText('${escapeHtml(creds.owner_password)}')">Copy</button></div>` : ""}
+          ${creds.kitchen_pin ? `<div>Kitchen PIN: <b>${escapeHtml(creds.kitchen_pin)}</b> <button class="sm-btn ok" onclick="navigator.clipboard?.writeText('${escapeHtml(creds.kitchen_pin)}')">Copy</button></div>` : ""}
+        </div>`;
+      box.scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function loadHotels() {
+      const data = await api("/api/hotels");
+      hotels = data.hotels || [];
+      document.getElementById("hotelsBody").innerHTML = hotels.map((h) => {
+        const safeId = escapeHtml(h.id);
+        const safeSlug = escapeHtml(h.slug);
+        return `
+        <tr>
+          <td><b>${escapeHtml(h.name)}</b><br><span class="mut" style="font-size:11.5px">${escapeHtml(h.address || "")}</span></td>
+          <td><code>${safeSlug}</code> <span class="mut">(v${Number(h.qr_version)})</span></td>
+          <td>${Number(h.tables_count)}</td>
+          <td><span class="sm-btn ${h.active ? "ok" : "off"}">${h.active ? "Active" : "Paused"}</span></td>
+          <td class="mut">${new Date(h.created_at).toLocaleDateString()}</td>
+          <td>
+            <button class="sm-btn ok" onclick="openGuestTable1('${safeSlug}')">Guest T1 ↗</button>
+            <button class="sm-btn warn" onclick="printHotelQRs('${safeSlug}')">🖨️ QRs</button>
+            <button class="sm-btn" onclick="rotatePin('${safeId}')">Rotate PIN</button>
+            <button class="sm-btn" onclick="resetPass('${safeId}')">Reset Pass</button>
+            <button class="sm-btn off" onclick="bumpQr('${safeId}')">Regenerate QRs</button>
+            <button class="sm-btn ${h.active ? "off" : "ok"}" onclick="toggleActive('${safeId}', ${!h.active})">${h.active ? "Deactivate" : "Activate"}</button>
+            <button class="sm-btn" onclick="editHotelPrompt('${safeId}')">Edit</button>
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    async function createHotel() {
+      try {
+        const res = await api("/api/hotels", {
+          method: "POST",
+          body: JSON.stringify({
+            name: document.getElementById("cName").value.trim(),
+            slug: document.getElementById("cSlug").value.trim(),
+            tables_count: Number(document.getElementById("cTables").value),
+            address: document.getElementById("cAddr").value.trim(),
+            gst_rate: Number(document.getElementById("cGst").value) / 100,
+            owner_username: document.getElementById("cOwnerUser").value.trim() || undefined,
+            upi_id: document.getElementById("cUpiId").value.trim(),
+            upi_payee_name: document.getElementById("cUpiName").value.trim(),
+            owner_whatsapp: document.getElementById("cWa").value.trim(),
+            wifi_ssid: document.getElementById("cWifiSsid").value.trim(),
+            wifi_password: document.getElementById("cWifiPass").value.trim(),
+            seedMenu: document.getElementById("cSeedMenu").checked
+          })
+        });
+        showCredsOnce(`Created ${res.hotel.name}`, res.credentials);
+        loadHotels();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function openGuestTable1(slug) {
+      const q = await api(`/api/tables-qr?h=${encodeURIComponent(slug)}`);
+      if (q.tables && q.tables[0]) window.open(q.tables[0].url, "_blank");
+    }
+
+    async function printHotelQRs(slug) {
+      const hObj = hotels.find((x) => x.slug === slug);
+      const name = hObj?.name || slug;
+      const q = await api(`/api/tables-qr?h=${encodeURIComponent(slug)}`);
+      const sec = document.getElementById("printSection");
+      sec.style.display = "block";
+      document.getElementById("printTitle").textContent = `Print Table QRs · ${name}`;
+      const warn = document.getElementById("admBaseWarn");
+      if (q.baseUrlWarning) { warn.style.display = "block"; warn.textContent = "⚠️ " + q.baseUrlWarning; }
+      else { warn.style.display = "none"; }
+
+      const safeName = escapeHtml(name);
+      const safeSlug = escapeHtml(slug);
+      document.getElementById("admQrGrid").innerHTML = (q.tables || []).map((t) => `
+        <div class="qr-card">
+          <div style="font-weight:800;font-size:17px">${safeName}</div>
+          <div style="font-size:12px;color:#555">Scan to view menu &amp; order</div>
+          <div class="q"><img src="/api/qr?format=svg&size=320&text=${encodeURIComponent(t.url)}" alt="Table ${Number(t.table)}"></div>
+          <div style="font-weight:800;font-size:22px;letter-spacing:1px">TABLE ${String(t.table).padStart(2, "0")}</div>
+          <div style="font-size:10px;color:#666;word-break:break-all;margin-top:4px">${escapeHtml(t.url)}</div>
+          <div class="no-print" style="margin-top:10px">
+            <a class="sm-btn" style="background:#f59e0b;color:#111" href="/api/qr?format=png&size=1024&text=${encodeURIComponent(t.url)}" download="${safeSlug}-table-${Number(t.table)}.png">⬇ Download PNG</a>
+          </div>
+        </div>`).join("");
+      sec.scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function rotatePin(id) {
+      const name = hotels.find((x) => x.id === id)?.name || "this hotel";
+      if (!confirm(`Generate a new Kitchen PIN for ${name}?`)) return;
+      const res = await api("/api/hotels", { method: "PATCH", body: JSON.stringify({ id, rotateKitchenPin: true }) });
+      showCredsOnce(`New Kitchen PIN for ${name}`, res.credentials);
+    }
+
+    async function resetPass(id) {
+      const name = hotels.find((x) => x.id === id)?.name || "this hotel";
+      if (!confirm(`Reset Owner Password for ${name}?`)) return;
+      const res = await api("/api/hotels", { method: "PATCH", body: JSON.stringify({ id, resetOwnerPassword: true }) });
+      showCredsOnce(`New Owner Password for ${name}`, res.credentials);
+    }
+
+    async function bumpQr(id) {
+      const name = hotels.find((x) => x.id === id)?.name || "this hotel";
+      if (!confirm(`Regenerate all QR codes for ${name}? Every previously printed QR sticker for this hotel will stop working immediately!`)) return;
+      await api("/api/hotels", { method: "PATCH", body: JSON.stringify({ id, bumpQrVersion: true }) });
+      alert("QR version bumped! Please reprint QR codes for " + name);
+      loadHotels();
+    }
+
+    async function toggleActive(id, active) {
+      await api("/api/hotels", { method: "PATCH", body: JSON.stringify({ id, active }) });
+      loadHotels();
+    }
+
+    async function editHotelPrompt(id) {
+      const h = hotels.find((x) => x.id === id);
+      if (!h) return;
+      const name = prompt("Hotel Name:", h.name);
+      if (name === null) return;
+      const tables = prompt("Tables Count (1-200):", String(h.tables_count));
+      if (tables === null) return;
+      await api("/api/hotels", { method: "PATCH", body: JSON.stringify({ id, name, tables_count: Number(tables) }) });
+      loadHotels();
+    }
+
+    function startAdmin() {
+      document.getElementById("loginBox").style.display = "none";
+      document.getElementById("adminApp").style.display = "block";
+      loadHotels();
+    }
+
+    if (token) startAdmin();
+  </script>
+</body>
+</html>

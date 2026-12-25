@@ -1,0 +1,25 @@
+{
+  "name": "smart-qr-multi-hotel",
+  "version": "2.0.0",
+  "description": "Multi-Hotel Production Smart QR Ordering, Kitchen Display, Owner Dashboard, Platform Admin & WhatsApp Automation",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node tests/smoke.js",
+    "zip-clean": "powershell -NoProfile -Command \"$items = Get-ChildItem -Force | Where-Object { $_.Name -notin @('node_modules','.env','.vercel','smart-qr-clean.zip') -and $_.Name -notlike '.env.*' -or $_.Name -eq '.env.example' } | Select-Object -ExpandProperty FullName; Compress-Archive -Path $items -DestinationPath 'smart-qr-clean.zip' -Force\""
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "jsqr": "^1.4.0",
+    "pngjs": "^7.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

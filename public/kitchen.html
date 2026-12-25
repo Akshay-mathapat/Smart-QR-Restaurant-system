@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kitchen Display · Smart QR</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    body { padding: 18px 22px 40px; }
+    .pin-gate {
+      max-width: 390px; margin: 80px auto; background: var(--card); border: 1px solid var(--line2);
+      border-radius: 24px; padding: 28px; text-align: center;
+    }
+    .pin-gate h1 { font-family: var(--fs); font-size: 26px; margin-bottom: 6px; }
+    .slug-input {
+      width: 100%; background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px;
+      padding: 11px 13px; color: var(--txt); font-size: 14px; margin: 14px 0 4px; outline: none; text-align: center;
+    }
+    .pin-input {
+      width: 100%; background: var(--bg2); border: 1px solid var(--line2); border-radius: 14px;
+      padding: 14px; color: var(--txt); font-size: 22px; text-align: center; letter-spacing: 8px;
+      margin: 10px 0 14px; outline: none;
+    }
+    .kds-hdr {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+      padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 18px;
+    }
+    .kds-title { display: flex; align-items: center; gap: 12px; }
+    .kds-title h1 { font-family: var(--fs); font-size: 25px; }
+    .live-dot {
+      display: inline-flex; align-items: center; gap: 6px; background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.35); color: #86efac; padding: 5px 12px;
+      border-radius: 99px; font-size: 12px; font-weight: 800;
+    }
+    .live-dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); animation: pulse 1.6s infinite; }
+    @keyframes pulse { 50% { opacity: 0.3; } }
+    .kds-stats { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .stat-chip { background: var(--card); border: 1px solid var(--line); padding: 8px 14px; border-radius: 12px; font-size: 13px; font-weight: 700; }
+    .calls-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .call-alert {
+      background: rgba(244, 63, 94, 0.16); border: 1px solid rgba(244, 63, 94, 0.5); color: #fda4af;
+      padding: 10px 14px; border-radius: 14px; display: flex; align-items: center; gap: 12px; font-size: 13.5px; font-weight: 700;
+    }
+    .call-alert button { background: var(--red); color: #fff; padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 800; }
+    .kds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+    .kot { background: var(--card); border: 1px solid var(--line2); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; }
+    .kot.st-NEW { border-top: 4px solid var(--blue); }
+    .kot.st-COOKING { border-top: 4px solid var(--amb); }
+    .kot.st-READY { border-top: 4px solid var(--ok); }
+    .kot.late { box-shadow: 0 0 0 1px var(--red), 0 12px 30px rgba(244, 63, 94, 0.18); }
+    .kot-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+    .kot-id { font-weight: 800; font-size: 17px; }
+    .kot-tbl { background: rgba(245, 158, 11, 0.18); color: var(--amb2); padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 13px; }
+    .kot-time { font-size: 12px; color: var(--mut); margin-top: 2px; }
+    .kot-time.late-txt { color: var(--red); font-weight: 800; }
+    .kot-items { border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); padding: 10px 0; margin-bottom: 12px; }
+    .kot-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 14px; font-weight: 600; }
+    .kot-qty { background: var(--card2); color: var(--amb2); font-weight: 800; padding: 2px 7px; border-radius: 6px; font-size: 12.5px; }
+    .kot-note { background: rgba(245, 158, 11, 0.1); border-left: 3px solid var(--amb); padding: 7px 10px; border-radius: 6px; font-size: 12.5px; color: var(--amb2); margin-bottom: 12px; }
+    .k-btn { width: 100%; padding: 11px; border-radius: 11px; font-weight: 800; font-size: 13.5px; }
+    .k-cook { background: var(--amb); color: #1a0d00; }
+    .k-ready { background: var(--ok); color: #052e16; }
+    .k-serve { background: rgba(255, 255, 255, 0.12); color: var(--txt); }
+  </style>
+</head>
+<body>
+  <div id="pinGate" class="pin-gate">
+    <h1>👨‍🍳 Kitchen Display</h1>
+    <p class="mut" style="font-size:13.5px">Enter your Hotel Slug &amp; 6+ digit Kitchen PIN</p>
+    <input id="hotelInp" class="slug-input" type="text" placeholder="Hotel slug (e.g. demo-hotel)">
+    <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="••••••">
+    <button class="btn" style="width:100%" onclick="loginKitchen()">Unlock Kitchen Screen</button>
+    <p id="pinErr" style="color:var(--red);font-size:13px;margin-top:10px"></p>
+  </div>
+
+  <div id="kdsApp" style="display:none">
+    <div class="kds-hdr">
+      <div class="kds-title">
+        <div>
+          <h1 id="kdsHotelName">👨‍🍳 Kitchen Display</h1>
+          <p class="mut" style="font-size:13px" id="kdsHotelSub">Live · refreshes every 5 s</p>
+        </div>
+        <span class="live-dot">LIVE · 5s</span>
+      </div>
+      <div class="kds-stats">
+        <div id="kdsStats" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+        <button class="btn ghost" style="padding:8px 12px;font-size:12.5px" id="soundBtn" onclick="toggleSound()">🔔 Sound: ON</button>
+        <button class="btn ghost" style="padding:8px 12px;font-size:12.5px" onclick="logout()">Lock</button>
+      </div>
+    </div>
+    <div class="calls-bar" id="callsBar"></div>
+    <div class="kds-grid" id="kdsGrid"></div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const initialSlug = (params.get("h") || localStorage.getItem("smartqr_last_hotel") || "demo-hotel").trim().toLowerCase();
+    document.getElementById("hotelInp").value = initialSlug;
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    let activeSlug = initialSlug;
+    let token = sessionStorage.getItem(`sk_kitchen_token_${activeSlug}`) || "";
+    let hotelInfo = null;
+    try { hotelInfo = JSON.parse(sessionStorage.getItem(`sk_kitchen_hotel_${activeSlug}`) || "null"); } catch {}
+
+    let soundOn = true;
+    let knownOrderIds = new Set();
+    let orders = [];
+    let calls = [];
+    let pollTimer = null;
+
+    function playChime() {
+      if (!soundOn) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.setValueAtTime(1174, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.45);
+      } catch {}
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById("soundBtn").textContent = soundOn ? "🔔 Sound: ON" : "🔕 Sound: OFF";
+    }
+
+    async function loginKitchen() {
+      const hotel = document.getElementById("hotelInp").value.trim().toLowerCase();
+      const pin = document.getElementById("pinInput").value.trim();
+      const res = await fetch("/api/auth?role=kitchen", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hotel, pin })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById("pinErr").textContent = data.error || "Invalid login";
+        return;
+      }
+      activeSlug = hotel;
+      token = data.token;
+      hotelInfo = data.hotel || { name: hotel, slug: hotel };
+      localStorage.setItem("smartqr_last_hotel", activeSlug);
+      sessionStorage.setItem(`sk_kitchen_token_${activeSlug}`, token);
+      sessionStorage.setItem(`sk_kitchen_hotel_${activeSlug}`, JSON.stringify(hotelInfo));
+      startKDS();
+    }
+
+    function logout() {
+      sessionStorage.removeItem(`sk_kitchen_token_${activeSlug}`);
+      sessionStorage.removeItem(`sk_kitchen_hotel_${activeSlug}`);
+      location.reload();
+    }
+
+    async function fetchAll() {
+      if (!token) return;
+      const [ordRes, callRes] = await Promise.all([
+        fetch("/api/orders", { headers: { Authorization: "Bearer " + token } }),
+        fetch("/api/waiter-call", { headers: { Authorization: "Bearer " + token } })
+      ]);
+      if (ordRes.status === 401) { logout(); return; }
+      const ordData = await ordRes.json();
+      const callData = await callRes.json();
+
+      const nextOrders = ordData.orders || [];
+      if (knownOrderIds.size > 0) {
+        const hasNew = nextOrders.some((o) => o.status === "NEW" && !knownOrderIds.has(o.id));
+        if (hasNew) playChime();
+      }
+      nextOrders.forEach((o) => knownOrderIds.add(o.id));
+      orders = nextOrders;
+      calls = callData.calls || [];
+      render();
+    }
+
+    async function updateStatus(id, status) {
+      await fetch("/api/orders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ id, status })
+      });
+      fetchAll();
+    }
+
+    async function confirmPaid(tableNum) {
+      await fetch("/api/payments", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ table: tableNum, paymentMethod: "UPI" })
+      });
+      fetchAll();
+    }
+
+    async function resolveCall(id) {
+      await fetch("/api/waiter-call", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ id })
+      });
+      fetchAll();
+    }
+
+    function render() {
+      const active = orders.filter((o) => !o.paid);
+      const n = active.filter((o) => o.status === "NEW").length;
+      const c = active.filter((o) => o.status === "COOKING").length;
+      const r = active.filter((o) => o.status === "READY").length;
+
+      document.getElementById("kdsStats").innerHTML = `
+        <div class="stat-chip" style="color:var(--blue)">🆕 New: ${n}</div>
+        <div class="stat-chip" style="color:var(--amb2)">🔥 Cooking: ${c}</div>
+        <div class="stat-chip" style="color:#86efac">✅ Ready: ${r}</div>`;
+
+      document.getElementById("callsBar").innerHTML = calls.map((wc) => `
+        <div class="call-alert">
+          <span>🔔 Waiter Call · Table ${String(wc.table_num).padStart(2, "0")}</span>
+          <button onclick="resolveCall('${escapeHtml(wc.id)}')">Acknowledge ✓</button>
+        </div>`).join("");
+
+      const grid = document.getElementById("kdsGrid");
+      if (!active.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--mut)">All caught up! Waiting for new table orders...</div>`;
+        return;
+      }
+
+      grid.innerHTML = active.map((o) => {
+        const mins = Math.max(1, Math.floor((Date.now() - new Date(o.created_at).getTime()) / 60000));
+        const isLate = mins >= 12 && o.status !== "READY";
+        const safeId = escapeHtml(o.id);
+        const btn = o.status === "NEW"
+          ? `<button class="k-btn k-cook" onclick="updateStatus('${safeId}','COOKING')">🔥 Start Cooking</button>`
+          : o.status === "COOKING"
+            ? `<button class="k-btn k-ready" onclick="updateStatus('${safeId}','READY')">✅ Mark Ready</button>`
+            : o.status === "READY"
+              ? `<button class="k-btn k-serve" onclick="updateStatus('${safeId}','SERVED')">🍽️ Mark Served</button>`
+              : `<button class="k-btn k-ready" onclick="confirmPaid(${Number(o.table_num)})">💳 Confirm Paid ✓</button>`;
+
+        return `
+          <div class="kot st-${escapeHtml(o.status)} ${isLate ? "late" : ""}">
+            <div>
+              <div class="kot-top">
+                <div>
+                  <div class="kot-id">Order #${Number(o.order_num)} <span style="font-size:12px;color:var(--mut)">(${escapeHtml(o.status)}${o.payment_requested ? " · PAY REQ" : ""})</span></div>
+                  <div class="kot-time ${isLate ? "late-txt" : ""}">⏱ ${mins}m ago ${isLate ? "· DELAYED" : ""}</div>
+                </div>
+                <div class="kot-tbl">TABLE ${String(o.table_num).padStart(2, "0")}</div>
+              </div>
+              <div class="kot-items">
+                ${(o.items || []).map((it) => `
+                  <div class="kot-item">
+                    <span class="diet-dot ${it.veg ? "" : "nonveg"}"></span>
+                    <span class="kot-qty">${Number(it.qty)}×</span>
+                    <span>${escapeHtml(it.name)}</span>
+                  </div>`).join("")}
+              </div>
+              ${o.note ? `<div class="kot-note">📝 ${escapeHtml(o.note)}</div>` : ""}
+            </div>
+            <div>${btn}</div>
+          </div>`;
+      }).join("");
+    }
+
+    async function startKDS() {
+      document.getElementById("pinGate").style.display = "none";
+      document.getElementById("kdsApp").style.display = "block";
+      const hName = hotelInfo?.name || activeSlug;
+      document.title = `Kitchen Display · ${hName}`;
+      document.getElementById("kdsHotelName").textContent = `👨‍🍳 Kitchen Display · ${hName}`;
+      document.getElementById("kdsHotelSub").textContent = `${hotelInfo?.address || activeSlug} · Live · refreshes every 5 s`;
+      await fetchAll();
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(fetchAll, 5000);
+    }
+
+    if (token) startKDS();
+  </script>
+</body>
+</html>

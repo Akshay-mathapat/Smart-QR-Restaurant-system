@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart QR Menu</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    body { background: var(--bg); padding-bottom: 100px; }
+    .app-wrap { max-width: 520px; margin: 0 auto; min-height: 100vh; position: relative; }
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(12, 10, 9, 0.94); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line); padding: 14px 16px 12px;
+    }
+    .tb-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .rest-title { display: flex; align-items: center; gap: 10px; }
+    .rest-logo {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--amb), #f97316); color: #1a0d00;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px; flex-shrink: 0;
+    }
+    .rest-title h1 { font-family: var(--fs); font-size: 17.5px; line-height: 1.15; }
+    .rest-title p { font-size: 11px; color: var(--mut); }
+    .right-pills { display: flex; align-items: center; gap: 6px; }
+    .lang-btn {
+      background: var(--card); border: 1px solid var(--line2); color: var(--mut);
+      padding: 5px 8px; border-radius: 8px; font-size: 11px; font-weight: 800;
+    }
+    .lang-btn.on { background: var(--amb); color: #1a0d00; border-color: var(--amb); }
+    .tbl-pill {
+      background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--amb2); padding: 5px 10px; border-radius: 99px; font-weight: 800; font-size: 12px; white-space: nowrap;
+    }
+    .quick-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .qa-btn {
+      flex: 1; background: var(--card); border: 1px solid var(--line2); border-radius: 11px;
+      padding: 8px 8px; font-size: 11.5px; font-weight: 700; display: flex; align-items: center;
+      justify-content: center; gap: 5px; color: var(--txt);
+    }
+    .qa-btn.bill { background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.35); color: #86efac; }
+    .search-row { display: flex; gap: 8px; margin-top: 10px; }
+    .search-box {
+      flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+      padding: 9px 12px; color: var(--txt); font-size: 13.5px; outline: none;
+    }
+    .diet-filters { display: flex; gap: 5px; }
+    .df-btn { background: var(--card); border: 1px solid var(--line); border-radius: 11px; padding: 0 10px; font-size: 11.5px; font-weight: 700; color: var(--mut); }
+    .df-btn.on { background: var(--amb); color: #1a0d00; border-color: var(--amb); }
+    .cats { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 4px; scrollbar-width: none; }
+    .cats::-webkit-scrollbar { display: none; }
+    .cat-pill { white-space: nowrap; background: var(--card); border: 1px solid var(--line); color: var(--mut); padding: 7px 13px; border-radius: 99px; font-size: 12.5px; font-weight: 700; }
+    .cat-pill.on { background: var(--txt); color: #111; border-color: var(--txt); }
+
+    .blocked-screen {
+      max-width: 460px; margin: 60px auto; padding: 28px 22px; text-align: center;
+      background: var(--card); border: 1px solid rgba(244, 63, 94, 0.4); border-radius: 24px;
+    }
+    .blocked-screen .ic { font-size: 44px; margin-bottom: 12px; }
+    .blocked-screen h2 { font-family: var(--fs); font-size: 24px; margin-bottom: 8px; }
+    .blocked-screen p { color: var(--mut); font-size: 14.5px; margin-bottom: 12px; }
+    .blocked-code {
+      display: inline-block; background: rgba(244, 63, 94, 0.14); color: #fda4af;
+      padding: 6px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+    }
+
+    .live-banner {
+      margin: 12px 16px 0;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(249, 115, 22, 0.06));
+      border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 16px; padding: 12px 14px;
+    }
+    .lb-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; }
+    .status-tag { padding: 3px 9px; border-radius: 8px; font-size: 11px; font-weight: 800; }
+    .st-NEW { background: rgba(56, 189, 248, 0.2); color: var(--blue); }
+    .st-COOKING { background: rgba(245, 158, 11, 0.25); color: var(--amb2); }
+    .st-READY { background: rgba(34, 197, 94, 0.25); color: #86efac; }
+    .st-SERVED { background: rgba(255, 255, 255, 0.1); color: var(--txt); }
+
+    .menu-list { padding: 12px 16px; }
+    .sec-hdr { font-family: var(--fs); font-size: 19px; margin: 18px 0 10px; display: flex; align-items: center; justify-content: space-between; color: var(--amb2); }
+    .sec-hdr span { font-family: var(--fb); font-size: 12px; color: var(--mut); font-weight: 600; }
+    .item-card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+      padding: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; gap: 12px;
+    }
+    .item-card.soldout { opacity: 0.5; }
+    .item-photo {
+      width: 68px; height: 68px; border-radius: 12px; object-fit: cover;
+      background: var(--card2); flex-shrink: 0; border: 1px solid var(--line);
+    }
+    .item-info { flex: 1; }
+    .item-top { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
+    .pop-tag { font-size: 10.5px; font-weight: 800; background: rgba(245, 158, 11, 0.16); color: var(--amb2); padding: 2px 7px; border-radius: 6px; }
+    .item-name { font-weight: 700; font-size: 14.5px; line-height: 1.3; }
+    .item-desc { font-size: 12px; color: var(--mut); margin-top: 3px; line-height: 1.4; }
+    .item-price { font-weight: 800; font-size: 15px; margin-top: 7px; }
+    .add-box { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; }
+    .add-btn { background: rgba(245, 158, 11, 0.15); border: 1px solid var(--amb); color: var(--amb2); font-weight: 800; font-size: 12.5px; padding: 7px 14px; border-radius: 11px; }
+    .stepper { display: flex; align-items: center; background: var(--amb); color: #1a0d00; border-radius: 11px; font-weight: 800; }
+    .stepper button { padding: 6px 10px; font-size: 15px; font-weight: 800; color: #1a0d00; }
+    .stepper span { padding: 0 4px; font-size: 13.5px; min-width: 18px; text-align: center; }
+    .sold-badge { background: rgba(244, 63, 94, 0.16); border: 1px solid rgba(244, 63, 94, 0.4); color: var(--red); font-size: 11px; font-weight: 800; padding: 5px 10px; border-radius: 9px; }
+
+    .cart-bar {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 28px); max-width: 490px;
+      background: linear-gradient(135deg, var(--amb), #f97316); color: #1a0d00;
+      border-radius: 18px; padding: 13px 18px; display: flex; align-items: center;
+      justify-content: space-between; font-weight: 800; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75); z-index: 40; cursor: pointer;
+    }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(6px); z-index: 60; display: none; align-items: flex-end; justify-content: center; }
+    .modal-bg.open { display: flex; }
+    .sheet { width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; background: var(--card); border-top: 1px solid var(--line2); border-radius: 24px 24px 0 0; padding: 20px 18px 28px; }
+    .sheet-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .sheet-hdr h2 { font-family: var(--fs); font-size: 21px; }
+    .close-x { width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); font-weight: 800; font-size: 16px; }
+    .note-input { width: 100%; background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px; padding: 11px 13px; color: var(--txt); font-size: 13.5px; margin: 8px 0; outline: none; }
+    .bill-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; }
+    .bill-total { border-top: 1px dashed var(--line2); margin-top: 8px; padding-top: 10px; font-weight: 800; font-size: 17px; color: var(--amb2); }
+    .stars { display: flex; gap: 8px; justify-content: center; margin: 12px 0; }
+    .star-btn { font-size: 28px; opacity: 0.35; }
+    .star-btn.on { opacity: 1; transform: scale(1.1); }
+    .upi-box { background: #fff; color: #111; border-radius: 16px; padding: 14px; text-align: center; margin: 12px 0; }
+    .upi-box #upiQr { display: flex; justify-content: center; margin: 8px 0; }
+    .toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: #16a34a; color: #fff; padding: 10px 18px; border-radius: 12px; font-weight: 700; font-size: 13px; z-index: 90; display: none; }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast"></div>
+
+  <div id="blockedView" class="blocked-screen" style="display:none">
+    <div class="ic">📲</div>
+    <h2>This QR code is not valid</h2>
+    <p>Please scan the QR code on your table or ask the staff.</p>
+    <div class="blocked-code" id="blockedReason"></div>
+  </div>
+
+  <div class="app-wrap" id="appWrap" style="display:none">
+    <div class="topbar">
+      <div class="tb-row">
+        <div class="rest-title">
+          <div class="rest-logo" id="restLogo">QR</div>
+          <div>
+            <h1 id="restName">Loading...</h1>
+            <p id="subLbl"></p>
+          </div>
+        </div>
+        <div class="right-pills">
+          <button class="lang-btn on" onclick="setLang('en', this)">EN</button>
+          <button class="lang-btn" onclick="setLang('kn', this)">ಕ</button>
+          <button class="lang-btn" onclick="setLang('mr', this)">म</button>
+          <div class="tbl-pill" id="tableBadge">Table --</div>
+        </div>
+      </div>
+
+      <div class="quick-actions">
+        <button class="qa-btn" onclick="callWaiter()">🔔 <span data-i18n="callWaiter">Call Waiter</span></button>
+        <button class="qa-btn" onclick="openWifi()">📶 <span data-i18n="freeWifi">Free WiFi</span></button>
+        <button class="qa-btn bill" onclick="openBill()">🧾 <span data-i18n="billPay">Bill &amp; Pay</span></button>
+      </div>
+
+      <div class="search-row">
+        <input class="search-box" id="searchInput" type="text" placeholder="Search Biryani, Manchurian, Soup..." oninput="renderMenu()">
+        <div class="diet-filters">
+          <button class="df-btn on" id="dfAll" onclick="setDiet('all')" data-i18n="all">All</button>
+          <button class="df-btn" id="dfVeg" onclick="setDiet('veg')" data-i18n="veg">Veg</button>
+          <button class="df-btn" id="dfNonVeg" onclick="setDiet('nonveg')" data-i18n="nonveg">Non-Veg</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="liveTracker"></div>
+    <div class="cats" id="catBar"></div>
+    <div class="menu-list" id="menuList"></div>
+  </div>
+
+  <div class="cart-bar" id="cartBar" style="display:none" onclick="openCart()">
+    <span id="cartSummary">0 items · ₹0</span>
+    <span data-i18n="viewCart">View Cart &amp; Order →</span>
+  </div>
+
+  <!-- Cart Modal -->
+  <div class="modal-bg" id="cartModal">
+    <div class="sheet">
+      <div class="sheet-hdr">
+        <h2><span data-i18n="yourOrder">Your Order</span> · <span id="cartTableLbl">Table --</span></h2>
+        <button class="close-x" onclick="closeModal('cartModal')">✕</button>
+      </div>
+      <div id="cartItems"></div>
+      <input class="note-input" id="cookingNote" type="text" placeholder="Cooking instruction (e.g. less spicy, extra crispy)...">
+      <input class="note-input" id="guestPhone" type="tel" maxlength="10" placeholder="Optional WhatsApp number for order confirmation (10 digits)">
+      <div id="cartTotals"></div>
+      <button class="btn" id="placeOrderBtn" style="width:100%;margin-top:12px;padding:15px" onclick="submitOrder()" data-i18n="placeOrder">🚀 Place Order to Kitchen</button>
+    </div>
+  </div>
+
+  <!-- Bill & UPI Modal -->
+  <div class="modal-bg" id="billModal">
+    <div class="sheet">
+      <div class="sheet-hdr">
+        <h2 data-i18n="tableBill">Table GST Bill</h2>
+        <button class="close-x" onclick="closeModal('billModal')">✕</button>
+      </div>
+      <div id="billContent"></div>
+    </div>
+  </div>
+
+  <!-- WiFi Modal -->
+  <div class="modal-bg" id="wifiModal">
+    <div class="sheet" style="text-align:center">
+      <div class="sheet-hdr">
+        <h2 data-i18n="freeWifi">Free Guest WiFi</h2>
+        <button class="close-x" onclick="closeModal('wifiModal')">✕</button>
+      </div>
+      <div id="wifiBody"></div>
+    </div>
+  </div>
+
+  <script src="/menu-data.js"></script>
+  <script src="/i18n.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const hotelSlug = (params.get("h") || "").trim().toLowerCase();
+    const rawTable = params.get("t");
+    const tableToken = params.get("k") || "";
+
+    let hotel = null;
+    let tableNum = null;
+    let lang = "en";
+    let activeCat = "all";
+    let dietFilter = "all";
+    let menuItems = [];
+    let tableOrders = [];
+    let cart = {};
+    let selectedStars = 5;
+    let cartIdempotencyKey = "";
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function t(key) { return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key; }
+
+    function showBlocked(code, detail) {
+      document.getElementById("appWrap").style.display = "none";
+      document.getElementById("cartBar").style.display = "none";
+      document.getElementById("blockedView").style.display = "block";
+      const msgs = {
+        HOTEL_NOT_FOUND: "Unknown restaurant QR code.",
+        HOTEL_INACTIVE: "Ordering is currently paused for this restaurant.",
+        TABLE_OUT_OF_RANGE: detail || "Invalid table number on this QR code.",
+        BAD_TOKEN: "Invalid or expired table QR security token."
+      };
+      document.getElementById("blockedReason").textContent = msgs[code] || detail || "Missing table QR parameters.";
+    }
+
+    function setLang(l, btn) {
+      lang = l;
+      document.querySelectorAll(".lang-btn").forEach((b) => b.classList.remove("on"));
+      btn.classList.add("on");
+      document.getElementById("searchInput").placeholder = t("searchPlaceholder");
+      document.getElementById("cookingNote").placeholder = t("cookingNote");
+      document.getElementById("guestPhone").placeholder = t("guestPhone");
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      renderMenu();
+    }
+
+    function showToast(msg, isErr = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.background = isErr ? "#e11d48" : "#16a34a";
+      el.style.display = "block";
+      setTimeout(() => (el.style.display = "none"), 3000);
+    }
+
+    function setDiet(d) {
+      dietFilter = d;
+      document.getElementById("dfAll").classList.toggle("on", d === "all");
+      document.getElementById("dfVeg").classList.toggle("on", d === "veg");
+      document.getElementById("dfNonVeg").classList.toggle("on", d === "nonveg");
+      renderMenu();
+    }
+
+    function getDerivedCategories() {
+      const known = new Map(MENU_CATEGORIES.map((c) => [c.id, c]));
+      const seen = new Set();
+      const cats = [{ id: "all", label: "All Dishes", icon: "🍽️" }];
+      for (const item of menuItems) {
+        if (!item.category || seen.has(item.category)) continue;
+        seen.add(item.category);
+        if (known.has(item.category)) {
+          cats.push(known.get(item.category));
+        } else {
+          const title = item.category.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+          cats.push({ id: item.category, label: title, icon: "🍽️" });
+        }
+      }
+      return cats;
+    }
+
+    function renderCats() {
+      const cats = getDerivedCategories();
+      document.getElementById("catBar").innerHTML = cats.map(
+        (c) => `<button class="cat-pill ${activeCat === c.id ? "on" : ""}" onclick="selectCat('${escapeHtml(c.id)}')">${escapeHtml(c.icon)} ${escapeHtml(c.label)}</button>`
+      ).join("");
+    }
+
+    function selectCat(id) { activeCat = id; renderCats(); renderMenu(); }
+
+    function changeQty(id, delta) {
+      const item = menuItems.find((m) => m.id === id);
+      if (!item || item.sold_out) return;
+      const next = (cart[id] || 0) + delta;
+      if (next <= 0) delete cart[id];
+      else cart[id] = next;
+      renderMenu();
+      renderCartBar();
+      if (document.getElementById("cartModal").classList.contains("open")) renderCartModal();
+    }
+
+    function renderCartBar() {
+      const entries = Object.entries(cart);
+      const bar = document.getElementById("cartBar");
+      if (!entries.length) { bar.style.display = "none"; return; }
+      let count = 0, total = 0;
+      entries.forEach(([id, q]) => {
+        const item = menuItems.find((m) => m.id === id);
+        if (item) { count += q; total += item.price * q; }
+      });
+      bar.style.display = "flex";
+      document.getElementById("cartSummary").textContent = `${count} item${count > 1 ? "s" : ""} · ₹${total}`;
+    }
+
+    function renderMenu() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filtered = menuItems.filter((item) => {
+        if (activeCat !== "all" && item.category !== activeCat) return false;
+        if (dietFilter === "veg" && !item.veg) return false;
+        if (dietFilter === "nonveg" && item.veg) return false;
+        if (q && !item.name.toLowerCase().includes(q) && !(item.description || "").toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const cats = getDerivedCategories().filter((c) => c.id !== "all");
+      const catsToShow = activeCat === "all" ? cats : cats.filter((c) => c.id === activeCat);
+      let html = "";
+      catsToShow.forEach((cat) => {
+        const items = filtered.filter((i) => i.category === cat.id);
+        if (!items.length) return;
+        html += `<div class="sec-hdr">${escapeHtml(cat.icon)} ${escapeHtml(cat.label)} <span>${items.length}</span></div>`;
+        items.forEach((item) => {
+          const qty = cart[item.id] || 0;
+          const safeId = escapeHtml(item.id);
+          const safeImg = item.image_url && /^https?:\/\//i.test(item.image_url) ? escapeHtml(item.image_url) : "";
+          html += `
+            <div class="item-card ${item.sold_out ? "soldout" : ""}">
+              ${safeImg ? `<img class="item-photo" src="${safeImg}" alt="${escapeHtml(item.name)}">` : ""}
+              <div class="item-info">
+                <div class="item-top">
+                  <span class="diet-dot ${item.veg ? "" : "nonveg"}"></span>
+                  ${item.popular ? `<span class="pop-tag">${escapeHtml(t("bestseller"))}</span>` : ""}
+                </div>
+                <div class="item-name">${escapeHtml(item.name)}</div>
+                <div class="item-desc">${escapeHtml(item.description || "")}</div>
+                <div class="item-price">₹${Number(item.price)}</div>
+              </div>
+              <div class="add-box">
+                ${item.sold_out
+                  ? `<span class="sold-badge">${escapeHtml(t("soldOut"))}</span>`
+                  : qty > 0
+                    ? `<div class="stepper"><button onclick="changeQty('${safeId}', -1)">−</button><span>${qty}</span><button onclick="changeQty('${safeId}', 1)">+</button></div>`
+                    : `<button class="add-btn" onclick="changeQty('${safeId}', 1)">${escapeHtml(t("add"))}</button>`}
+              </div>
+            </div>`;
+        });
+      });
+      document.getElementById("menuList").innerHTML = html || `<div style="text-align:center;padding:40px 20px;color:var(--mut)">No dishes found.</div>`;
+    }
+
+    function renderLiveTracker() {
+      const el = document.getElementById("liveTracker");
+      const active = tableOrders.filter((o) => !o.paid);
+      if (!active.length) {
+        const recentPaid = tableOrders.find((o) => o.paid);
+        if (recentPaid) {
+          el.innerHTML = `
+            <div class="live-banner" style="border-color:rgba(34,197,94,0.45)">
+              <div class="lb-top">
+                <span>✅ Order #${recentPaid.order_num} Paid</span>
+                <button class="qa-btn bill" style="flex:0;padding:4px 10px" onclick="openBill()">⭐ Rate &amp; Review</button>
+              </div>
+              <div style="font-size:12px;color:var(--mut);margin-top:4px">Thank you for dining at ${escapeHtml(hotel.name)}!</div>
+            </div>`;
+        } else {
+          el.innerHTML = "";
+        }
+        return;
+      }
+      const latest = active[0];
+      const mins = Math.max(1, Math.floor((Date.now() - new Date(latest.created_at).getTime()) / 60000));
+      const msg = latest.payment_requested
+        ? "Payment verification requested · Staff will confirm shortly"
+        : ({
+            NEW: "Sent to kitchen · Waiting for chef",
+            COOKING: "Chef is preparing your order",
+            READY: "Ready! Being served to your table",
+            SERVED: "Served · Enjoy your meal!"
+          }[latest.status] || latest.status);
+      el.innerHTML = `
+        <div class="live-banner">
+          <div class="lb-top">
+            <span>🔥 Order #${latest.order_num} (${active.length} active)</span>
+            <span class="status-tag st-${latest.status}">${latest.status}</span>
+          </div>
+          <div style="font-size:12px;color:var(--mut);margin-top:4px">${msg} · ⏱ ${mins}m ago</div>
+        </div>`;
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function openCart() {
+      cartIdempotencyKey = (window.crypto && crypto.randomUUID)
+        ? `${hotel.slug}-${tableNum}-${crypto.randomUUID()}`
+        : `${hotel.slug}-${tableNum}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      renderCartModal();
+      openModal("cartModal");
+    }
+
+    function renderCartModal() {
+      const entries = Object.entries(cart);
+      if (!entries.length) { closeModal("cartModal"); return; }
+      let sub = 0, html = "";
+      entries.forEach(([id, q]) => {
+        const item = menuItems.find((m) => m.id === id);
+        if (!item) return;
+        sub += item.price * q;
+        html += `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)">
+            <div style="flex:1;padding-right:10px">
+              <div style="font-weight:700;font-size:14px">${escapeHtml(item.name)}</div>
+              <div style="font-size:12px;color:var(--mut)">₹${Number(item.price)} × ${q} = ₹${Number(item.price) * q}</div>
+            </div>
+            <div class="stepper"><button onclick="changeQty('${escapeHtml(id)}', -1)">−</button><span>${q}</span><button onclick="changeQty('${escapeHtml(id)}', 1)">+</button></div>
+          </div>`;
+      });
+      const gstRate = Number(hotel.gst_rate ?? 0.05);
+      const gstPct = Math.round(gstRate * 100);
+      const gst = Math.round(sub * gstRate);
+      document.getElementById("cartItems").innerHTML = html;
+      document.getElementById("cartTotals").innerHTML = `
+        <div class="bill-row"><span class="mut">${t("subtotal")}</span><span>₹${sub}</span></div>
+        <div class="bill-row"><span class="mut">${t("gst")} (${gstPct}%)</span><span>₹${gst}</span></div>
+        <div class="bill-row bill-total"><span>${t("total")}</span><span>₹${sub + gst}</span></div>`;
+    }
+
+    async function submitOrder() {
+      const items = Object.entries(cart).map(([id, qty]) => ({ id, qty }));
+      if (!items.length) return;
+      const btn = document.getElementById("placeOrderBtn");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            h: hotel.slug,
+            table: tableNum,
+            token: tableToken,
+            items,
+            note: document.getElementById("cookingNote").value,
+            guestPhone: document.getElementById("guestPhone").value,
+            idempotencyKey: cartIdempotencyKey
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Order failed");
+        cart = {};
+        document.getElementById("cookingNote").value = "";
+        closeModal("cartModal");
+        renderMenu();
+        renderCartBar();
+        await fetchTableOrders();
+        showToast(`✅ Order #${data.order.order_num} sent to Kitchen!`);
+      } catch (e) {
+        showToast(e.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function callWaiter() {
+      try {
+        const res = await fetch("/api/waiter-call", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ h: hotel.slug, table: tableNum, token: tableToken, reason: "Guest requested assistance" })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed");
+        showToast(`🔔 Waiter notified for Table ${tableNum}`);
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    async function openWifi() {
+      const body = document.getElementById("wifiBody");
+      body.innerHTML = `<p class="mut">Checking table order status...</p>`;
+      openModal("wifiModal");
+      try {
+        const res = await fetch(`/api/wifi?h=${encodeURIComponent(hotel.slug)}&t=${tableNum}&k=${encodeURIComponent(tableToken)}`);
+        const data = await res.json();
+        if (!res.ok || data.locked !== false) {
+          body.innerHTML = `<div style="padding:18px;background:rgba(245,158,11,0.1);border:1px dashed var(--amb);border-radius:14px;color:var(--amb2);font-weight:700">${escapeHtml(data.error || "Place an order first to unlock WiFi!")}</div>`;
+          return;
+        }
+        body.innerHTML = `
+          <div style="background:var(--bg2);border:1px dashed var(--amb);border-radius:16px;padding:18px;margin:12px 0">
+            <div style="font-size:12px;color:var(--mut)">Network (SSID)</div>
+            <div style="font-size:18px;font-weight:800;margin-bottom:10px" id="wifiSsidVal"></div>
+            <div style="font-size:12px;color:var(--mut)">Password</div>
+            <div style="font-size:20px;font-weight:800;color:var(--amb2)" id="wifiPassVal"></div>
+          </div>
+          <button class="btn" style="width:100%" id="copyWifiBtn">📋 Copy Password</button>`;
+        document.getElementById("wifiSsidVal").textContent = data.ssid || "";
+        document.getElementById("wifiPassVal").textContent = data.password || "";
+        document.getElementById("copyWifiBtn").onclick = () => {
+          navigator.clipboard?.writeText(data.password || "");
+          showToast("📋 Password copied!");
+        };
+      } catch (e) {
+        body.innerHTML = `<p class="mut">${e.message}</p>`;
+      }
+    }
+
+    function openBill() {
+      const el = document.getElementById("billContent");
+      const unpaid = tableOrders.filter((o) => !o.paid);
+      const recentPaid = tableOrders.find((o) => o.paid);
+
+      if (!unpaid.length && recentPaid) {
+        const revUrl = String(hotel.google_review_url || "");
+        const revLink = revUrl.startsWith("https://")
+          ? `<a class="btn ghost" style="width:100%;margin-top:10px" target="_blank" rel="noopener noreferrer" href="${escapeHtml(revUrl)}">${escapeHtml(t("googleReview"))}</a>`
+          : "";
+        el.innerHTML = `
+          <div style="background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.35);border-radius:14px;padding:14px;margin-bottom:14px;text-align:center;color:#86efac;font-weight:700">
+            ✅ Payment confirmed by ${escapeHtml(hotel.name)} staff!
+          </div>
+          <div style="text-align:center;font-weight:700;font-size:14px">${escapeHtml(t("rateExp"))}</div>
+          <div class="stars" id="starRow">
+            ${[1,2,3,4,5].map(n => `<button class="star-btn ${n <= selectedStars ? "on" : ""}" onclick="setStars(${n})">⭐</button>`).join("")}
+          </div>
+          <input class="note-input" id="reviewText" type="text" placeholder="Optional feedback...">
+          <button class="btn" style="width:100%;padding:14px" onclick="submitRating()">⭐ Submit Rating</button>
+          ${revLink}`;
+        openModal("billModal");
+        return;
+      }
+
+      if (!unpaid.length) {
+        el.innerHTML = `<p class="mut" style="text-align:center;padding:24px 0">No unpaid orders on Table ${tableNum} yet.</p>`;
+        openModal("billModal");
+        return;
+      }
+      let sub = 0, gst = 0, grand = 0, rows = "";
+      unpaid.forEach((o) => {
+        sub += o.subtotal; gst += o.gst; grand += o.total;
+        (o.items || []).forEach((it) => {
+          rows += `<div class="bill-row"><span>${escapeHtml(it.name)} × ${Number(it.qty)}</span><span>₹${Number(it.price) * Number(it.qty)}</span></div>`;
+        });
+      });
+
+      const gstPct = Math.round(Number(hotel.gst_rate ?? 0.05) * 100);
+      const anyRequested = unpaid.some((o) => o.payment_requested);
+      const upiNote = `${hotel.slug}-Table-${tableNum}`.replace(/[^a-zA-Z0-9-]/g, "");
+      const hasUpi = Boolean(hotel.upi_id);
+      const upiUri = hasUpi
+        ? `upi://pay?pa=${encodeURIComponent(hotel.upi_id)}&pn=${encodeURIComponent(hotel.upi_payee_name || hotel.name)}&am=${grand.toFixed(2)}&cu=INR&tn=${encodeURIComponent(upiNote)}`
+        : "";
+
+      el.innerHTML = `
+        <div style="background:var(--bg2);border-radius:14px;padding:14px;margin-bottom:12px">
+          ${rows}
+          <div class="bill-row" style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px"><span class="mut">${t("subtotal")}</span><span>₹${sub}</span></div>
+          <div class="bill-row"><span class="mut">${t("gst")} (${gstPct}%)</span><span>₹${gst}</span></div>
+          <div class="bill-row bill-total"><span>${t("total")}</span><span>₹${grand}</span></div>
+        </div>
+        ${hasUpi ? `
+          <div class="upi-box">
+            <div style="font-weight:800;font-size:14px">Scan or Tap to Pay ₹${grand} via UPI</div>
+            <div id="upiQr"></div>
+            <a class="btn" style="width:100%;margin-top:6px" href="${upiUri}">${t("payUpi")} (₹${grand})</a>
+          </div>
+        ` : ""}
+        ${anyRequested
+          ? `<div style="padding:12px;background:rgba(245,158,11,0.12);border:1px dashed var(--amb);border-radius:12px;text-align:center;color:var(--amb2);font-weight:700;font-size:13px">⏳ Bill / UPI payment notification sent! Staff will confirm shortly, then you can rate your meal.</div>`
+          : `<button class="btn" style="width:100%;padding:14px" onclick="requestPayment()">🧾 Request Bill / I Have Paid via UPI</button>`}`;
+
+      openModal("billModal");
+      if (hasUpi) {
+        setTimeout(() => {
+          const qrEl = document.getElementById("upiQr");
+          if (!qrEl) return;
+          qrEl.innerHTML = `<img src="/api/qr?size=280&text=${encodeURIComponent(upiUri)}" width="140" height="140" alt="UPI QR">`;
+        }, 50);
+      }
+    }
+
+    function setStars(n) {
+      selectedStars = n;
+      document.querySelectorAll("#starRow .star-btn").forEach((b, i) => b.classList.toggle("on", i < n));
+    }
+
+    async function requestPayment() {
+      try {
+        const res = await fetch("/api/payments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ h: hotel.slug, table: tableNum, token: tableToken, paymentMethod: "UPI" })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Request failed");
+        await fetchTableOrders();
+        openBill();
+        showToast("🔔 Staff notified of your bill / UPI payment!");
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    async function submitRating() {
+      try {
+        const res = await fetch("/api/ratings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            h: hotel.slug,
+            table: tableNum,
+            token: tableToken,
+            stars: selectedStars,
+            comment: document.getElementById("reviewText")?.value || ""
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Rating failed");
+        closeModal("billModal");
+        showToast("⭐ Thank you for your rating!");
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    async function fetchMenu() {
+      try {
+        const res = await fetch(`/api/menu?h=${encodeURIComponent(hotel.slug)}`);
+        const data = await res.json();
+        if (data.items) {
+          menuItems = data.items;
+          renderCats();
+          renderMenu();
+        }
+      } catch {}
+    }
+
+    async function fetchTableOrders() {
+      if (!hotel || !tableToken) return;
+      try {
+        const res = await fetch(`/api/orders?h=${encodeURIComponent(hotel.slug)}&t=${tableNum}&k=${encodeURIComponent(tableToken)}`);
+        const data = await res.json();
+        if (data.orders) { tableOrders = data.orders; renderLiveTracker(); }
+      } catch {}
+    }
+
+    async function init() {
+      if (!hotelSlug || !rawTable || !tableToken) {
+        showBlocked("BAD_TOKEN", "Missing hotel, table, or security token in QR URL.");
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/session?h=${encodeURIComponent(hotelSlug)}&t=${encodeURIComponent(rawTable)}&k=${encodeURIComponent(tableToken)}`);
+        const data = await res.json();
+        if (!res.ok || !data.valid) {
+          showBlocked(data.code || "BAD_TOKEN", data.error);
+          return;
+        }
+        hotel = data.hotel;
+        tableNum = data.table;
+      } catch {
+        showBlocked("BAD_TOKEN", "Unable to verify QR code. Please check your connection.");
+        return;
+      }
+
+      document.title = `${hotel.name} · Table ${tableNum} Menu`;
+      document.getElementById("restName").textContent = hotel.name;
+      document.getElementById("restLogo").textContent = hotel.name.slice(0, 2).toUpperCase();
+      document.getElementById("subLbl").textContent = hotel.address || hotel.tagline;
+      document.getElementById("tableBadge").textContent = "Table " + String(tableNum).padStart(2, "0");
+      document.getElementById("cartTableLbl").textContent = "Table " + String(tableNum).padStart(2, "0");
+      document.getElementById("appWrap").style.display = "block";
+
+      await fetchMenu();
+      await fetchTableOrders();
+      setInterval(fetchTableOrders, 5000);
+    }
+
+    init();
+  </script>
+</body>
+</html>
